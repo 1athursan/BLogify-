@@ -24,3 +24,5 @@ A secure PHP & MySQL blogging platform.
 Developed by:
 Lathursan
 245056F
+ITM B24
+(Web programming Take Home assignment)
