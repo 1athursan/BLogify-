@@ -1,0 +1,252 @@
+/* ---------- General ---------- */
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, Helvetica, sans-serif;
+}
+
+body{
+    background:#f4f6f9;
+    color:#333;
+    line-height:1.6;
+}
+
+/* ---------- Navbar ---------- */
+nav{
+    background:#1f2937;
+    padding:15px 40px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+nav h2{
+    color:white;
+}
+
+nav a{
+    color:white;
+    text-decoration:none;
+    margin-left:20px;
+    transition:.3s;
+}
+
+nav a:hover{
+    color:#60a5fa;
+}
+
+/* ---------- Container ---------- */
+.container{
+    width:90%;
+    max-width:1100px;
+    margin:40px auto;
+}
+
+/* ---------- Cards ---------- */
+.card{
+    background:white;
+    padding:20px;
+    margin-bottom:20px;
+    border-radius:10px;
+    box-shadow:0 5px 15px rgba(0,0,0,.08);
+}
+
+.card img{
+    width:100%;
+    border-radius:8px;
+}
+
+.card h2{
+    margin-bottom:10px;
+}
+
+.card p{
+    margin-bottom:15px;
+}
+
+/* ---------- Buttons ---------- */
+.btn{
+    display:inline-block;
+    background:#2563eb;
+    color:white;
+    padding:10px 18px;
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+    text-decoration:none;
+    transition:.3s;
+    font:inherit;
+}
+
+.btn:hover{
+    background:#1d4ed8;
+}
+
+.btn-danger{
+    background:#dc2626;
+}
+
+.btn-danger:hover{
+    background:#b91c1c;
+}
+
+/* ---------- Forms ---------- */
+form{
+    width:500px;
+    max-width:95%;
+    margin:40px auto;
+    background:white;
+    padding:30px;
+    border-radius:12px;
+    box-shadow:0 10px 25px rgba(0,0,0,.08);
+}
+
+.inline-form{
+    display:inline-block;
+    width:auto;
+    max-width:none;
+    margin:0;
+    padding:0;
+    background:none;
+    border-radius:0;
+    box-shadow:none;
+}
+
+form h2{
+    text-align:center;
+    margin-bottom:20px;
+}
+
+input,
+select,
+textarea{
+
+    width:100%;
+    padding:12px;
+    margin:10px 0 20px;
+    border:1px solid #ccc;
+    border-radius:6px;
+    outline:none;
+    font-size:15px;
+}
+
+textarea{
+    resize:vertical;
+}
+
+input:focus,
+select:focus,
+textarea:focus{
+
+    border-color:#2563eb;
+}
+
+/* ---------- Dashboard ---------- */
+.dashboard{
+
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(320px,1fr));
+    gap:20px;
+}
+
+/* ---------- Messages ---------- */
+.success{
+
+    background:#d1fae5;
+    color:#065f46;
+    padding:12px;
+    border-radius:6px;
+    margin-bottom:20px;
+}
+
+.error{
+
+    background:#fee2e2;
+    color:#991b1b;
+    padding:12px;
+    border-radius:6px;
+    margin-bottom:20px;
+}
+
+/* ---------- Footer ---------- */
+
+footer{
+
+    margin-top:60px;
+    background:#1f2937;
+    color:white;
+    text-align:center;
+    padding:20px;
+}
+
+/* ---------- Responsive ---------- */
+
+@media(max-width:768px){
+
+nav{
+
+    flex-direction:column;
+}
+
+form{
+
+    width:95%;
+}
+
+.dashboard{
+
+    grid-template-columns:1fr;
+}
+
+
+}
+
+.mainheader{
+
+    background:#1f2937;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:15px 40px;
+}
+
+.mainheader nav ul{
+
+    list-style:none;
+    display:flex;
+    gap:25px;
+    align-items:center;
+    margin:0;
+    padding:0;
+}
+
+.mainheader nav ul li{
+
+    display:inline-block;
+}
+
+.mainheader nav ul li a{
+
+    color:white;
+    text-decoration:none;
+    font-weight:bold;
+}
+
+.mainheader nav ul li a:hover{
+
+    color:#60a5fa;
+}
+
+.logo a{
+
+    color:white;
+    text-decoration:none;
+    font-size:28px;
+    font-weight:bold;
+}
+
+.welcome{
+
+    color:white;
+}

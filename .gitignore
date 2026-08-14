@@ -1,0 +1,10 @@
+# Environment / secrets — never commit real DB credentials
+.env
+
+# OS / editor junk
+.DS_Store
+Thumbs.db
+*.log
+
+# Stray local zip backups (keep the actual source files instead)
+blogweb.zip
