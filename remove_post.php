@@ -33,9 +33,7 @@ if (!isset($_POST['post_id']) || !is_numeric($_POST['post_id'])) {
 $user_id = (int) $_SESSION['user_id'];
 $post_id = (int) $_POST['post_id'];
 
-/*
- * Start transaction
- */
+//Start transaction
 $conn->begin_transaction();
 
 try {
