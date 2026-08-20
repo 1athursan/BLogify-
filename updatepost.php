@@ -27,7 +27,7 @@ $stmt = $conn->prepare("SELECT * FROM categories ORDER BY name");
 $stmt->execute();
 $categories = $stmt->get_result();
 
-/* Load only the author's own post */
+// Load only the author's own post
 $stmt = $conn->prepare("
     SELECT *
     FROM posts
