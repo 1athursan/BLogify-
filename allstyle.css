@@ -1,4 +1,4 @@
-/* ---------- General ---------- */
+/*General*/
 *{
     margin:0;
     padding:0;
@@ -12,7 +12,7 @@ body{
     line-height:1.6;
 }
 
-/* ---------- Navbar ---------- */
+/*  Navbar  */
 nav{
     background:#1f2937;
     padding:15px 40px;
@@ -36,14 +36,14 @@ nav a:hover{
     color:#60a5fa;
 }
 
-/* ---------- Container ---------- */
+/*  Container  */
 .container{
     width:90%;
     max-width:1100px;
     margin:40px auto;
 }
 
-/* ---------- Cards ---------- */
+/*  Cards  */
 .card{
     background:white;
     padding:20px;
@@ -65,7 +65,7 @@ nav a:hover{
     margin-bottom:15px;
 }
 
-/* ---------- Buttons ---------- */
+/*  Buttons  */
 .btn{
     display:inline-block;
     background:#2563eb;
@@ -91,7 +91,7 @@ nav a:hover{
     background:#b91c1c;
 }
 
-/* ---------- Forms ---------- */
+/*  Forms  */
 form{
     width:500px;
     max-width:95%;
@@ -142,7 +142,7 @@ textarea:focus{
     border-color:#2563eb;
 }
 
-/* ---------- Dashboard ---------- */
+/*  Dashboard  */
 .dashboard{
 
     display:grid;
@@ -150,7 +150,7 @@ textarea:focus{
     gap:20px;
 }
 
-/* ---------- Messages ---------- */
+/*  Messages  */
 .success{
 
     background:#d1fae5;
@@ -169,7 +169,7 @@ textarea:focus{
     margin-bottom:20px;
 }
 
-/* ---------- Footer ---------- */
+/*  Footer  */
 
 footer{
 
@@ -180,7 +180,7 @@ footer{
     padding:20px;
 }
 
-/* ---------- Responsive ---------- */
+/*  Responsive  */
 
 @media(max-width:768px){
 
@@ -251,7 +251,7 @@ form{
     color:white;
 }
 
-/* ---------- Password toggle ---------- */
+/*  Password toggle  */
 .password-wrapper{
     position:relative;
 }
