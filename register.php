@@ -111,11 +111,27 @@ required>
 
 <label>Password</label>
 
-<input
-type="password"
-name="password"
-placeholder="Create a password"
-required>
+<div class="password-wrapper">
+    <input
+    type="password"
+    name="password"
+    id="password"
+    placeholder="Create a password"
+    required>
+    <span class="toggle-password" onclick="togglePassword('password', this)">Show</span>
+</div>
+
+<label>Confirm Password</label>
+
+<div class="password-wrapper">
+    <input
+    type="password"
+    name="confirm_password"
+    id="confirm_password"
+    placeholder="Confirm your password"
+    required>
+    <span class="toggle-password" onclick="togglePassword('confirm_password', this)">Show</span>
+</div>
 
 <label>Confirm Password</label>
 

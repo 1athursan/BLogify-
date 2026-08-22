@@ -117,12 +117,16 @@ Login
 
     <label>Password</label>
 
-    <input
-        type="password"
-        name="password"
-        placeholder="Enter your password"
-        autocomplete="current-password"
-        required>
+    <div class="password-wrapper">
+        <input
+            type="password"
+            name="password"
+            id="password"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+            required>
+        <span class="toggle-password" onclick="togglePassword('password', this)">Show</span>
+    </div>
 
     <input
         class="btn"

@@ -250,3 +250,28 @@ form{
 
     color:white;
 }
+
+/* ---------- Password toggle ---------- */
+.password-wrapper{
+    position:relative;
+}
+
+.password-wrapper input{
+    padding-right:45px;
+}
+
+.toggle-password{
+    position:absolute;
+    right:14px;
+    top:50%;
+    transform:translateY(-45%);
+    cursor:pointer;
+    font-size:13px;
+    color:#2563eb;
+    user-select:none;
+    font-weight:bold;
+}
+
+.toggle-password:hover{
+    color:#1d4ed8;
+}
