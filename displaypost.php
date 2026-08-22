@@ -7,181 +7,356 @@ error_reporting(E_ALL);
 include("db.php");
 include("allheader.php");
 
+
+/*
+|--------------------------------------------------------------------------
+| Get all blog posts
+|--------------------------------------------------------------------------
+*/
+
 $sql = "
 SELECT
     posts.*,
     users.name AS author_name,
     categories.name AS category_name
 FROM posts
-LEFT JOIN users ON posts.author_id = users.id
-LEFT JOIN categories ON posts.category_id = categories.id
+LEFT JOIN users
+    ON posts.author_id = users.id
+LEFT JOIN categories
+    ON posts.category_id = categories.id
 ORDER BY posts.created_at DESC
 ";
 
 $result = mysqli_query($conn, $sql);
 
-if(!$result){
-    die("Error : ".$conn->error);
-}
-?>
-
-<h1 style="text-align:center;margin-bottom:30px;">
-Latest Blog Posts
-</h1>
-
-<div class="dashboard">
-
-<?php while($row=mysqli_fetch_assoc($result)){ ?>
-
-<div class="card">
-
-<?php
-
-$image = "image/no-image.png";
-
-if (!empty($row['image']) && file_exists("image/" . $row['image'])) {
-    $image = "image/" . $row['image'];
+if (!$result) {
+    die("Error : " . $conn->error);
 }
 
 ?>
 
-<img
-src="<?php echo $image; ?>"
-alt="Blog Image">
+<div class="blog-feed">
 
-<h2>
-<?php echo htmlspecialchars($row['title']); ?>
-</h2>
+    <h1 class="blog-feed-title">
+        Latest Blog Posts
+    </h1>
 
-<p>
 
-<strong>Author :</strong>
+    <?php while ($row = mysqli_fetch_assoc($result)) { ?>
 
-<?php echo htmlspecialchars($row['author_name']); ?>
 
-</p>
+        <?php
 
-<p>
+        /*
+        |--------------------------------------------------------------------------
+        | Blog image
+        |--------------------------------------------------------------------------
+        */
 
-<strong>Category :</strong>
+        $blogImage = "";
 
-<?php echo htmlspecialchars($row['category_name']); ?>
+        if (
+            !empty($row['image']) &&
+            file_exists("image/" . $row['image'])
+        ) {
+            $blogImage = "image/" . $row['image'];
+        }
 
-</p>
 
-<p>
+        /*
+        |--------------------------------------------------------------------------
+        | Blog content preview
+        |--------------------------------------------------------------------------
+        */
 
-<?php
-echo nl2br(
-htmlspecialchars(
-substr($row['content'],0,250)
-));
-?>
+        $content = $row['content'];
 
-...
+        if (strlen($content) > 400) {
 
-</p>
+            $preview = substr($content, 0, 400) . "...";
 
-<?php
-if(isset($_SESSION['user_id'])){
+        } else {
 
-    if(
-        $_SESSION['user_role']=="author"
-        &&
-        $_SESSION['user_id']==$row['author_id']
-    ){
-?>
+            $preview = $content;
 
-<a
-class="btn"
-href="updatepost.php?post_id=<?php echo $row['id']; ?>">
-Edit
-</a>
+        }
 
-<form
-method="POST"
-action="remove_post.php"
-class="inline-form"
-onsubmit="return confirm('Delete this post?')">
-    <input type="hidden" name="post_id" value="<?php echo $row['id']; ?>">
-    <?php echo csrf_field(); ?>
-    <button type="submit" class="btn btn-danger">Delete</button>
-</form>
+        ?>
 
-<?php
-    }
 
-    if($_SESSION['user_role']=="subscriber"){
-?>
+        <article class="blog-post">
 
-<a
-class="btn"
-href="addcomment.php?post_id=<?php echo $row['id']; ?>">
-Comment
-</a>
 
-<?php
-    }
-}
-?>
+            <!-- AUTHOR AND DATE -->
 
-<hr>
+            <div class="post-author">
 
-<h3>Comments</h3>
+                <div class="author-details">
 
-<?php
+                    <strong>
 
-$stmt=$conn->prepare("
-SELECT username,comment
-FROM comments
-WHERE post_id=?
-ORDER BY created_at DESC
-");
+                        <?php
+                        echo htmlspecialchars(
+                            $row['author_name']
+                        );
+                        ?>
 
-$stmt->bind_param("i",$row['id']);
-$stmt->execute();
+                    </strong>
 
-$comments=$stmt->get_result();
+                    <span>
 
-if($comments->num_rows>0){
+                        <?php
+                        echo htmlspecialchars(
+                            $row['created_at']
+                        );
+                        ?>
 
-while($comment=$comments->fetch_assoc()){
+                    </span>
 
-echo "
+                </div>
 
-<div style='margin-bottom:12px;'>
+            </div>
 
-<strong>
 
-".htmlspecialchars($comment['username'])."
+            <!-- BLOG IMAGE -->
 
-</strong>
+            <?php if ($blogImage != "") { ?>
 
-<br>
+                <img
+                    src="<?php echo htmlspecialchars($blogImage); ?>"
+                    alt="Blog Image"
+                    class="post-image"
+                >
 
-".nl2br(htmlspecialchars($comment['comment']))."
+            <?php } ?>
+
+
+            <!-- BLOG TITLE -->
+
+            <h2 class="post-title">
+
+                <?php
+                echo htmlspecialchars(
+                    $row['title']
+                );
+                ?>
+
+            </h2>
+
+
+            <!-- CATEGORY -->
+
+            <?php if (!empty($row['category_name'])) { ?>
+
+                <div class="post-category">
+
+                    <?php
+                    echo htmlspecialchars(
+                        $row['category_name']
+                    );
+                    ?>
+
+                </div>
+
+            <?php } ?>
+
+
+            <!-- CONTENT PREVIEW -->
+
+            <div class="post-content">
+
+                <?php
+
+                echo nl2br(
+                    htmlspecialchars(
+                        $preview
+                    )
+                );
+
+                ?>
+
+            </div>
+
+
+            <!-- READ MORE -->
+
+            <?php if (strlen($content) > 400) { ?>
+
+                <div class="read-more-container">
+
+                    <a
+                        href="singlepost.php?post_id=<?php echo $row['id']; ?>"
+                        class="read-more-btn"
+                    >
+                        Read More
+                    </a>
+
+                </div>
+
+            <?php } ?>
+
+
+            <!-- AUTHOR ACTIONS -->
+
+            <?php
+
+            if (isset($_SESSION['user_id'])) {
+
+                if (
+                    $_SESSION['user_role'] == "author"
+                    &&
+                    $_SESSION['user_id'] == $row['author_id']
+                ) {
+
+            ?>
+
+                    <div class="post-actions">
+
+                        <a
+                            href="updatepost.php?post_id=<?php echo $row['id']; ?>"
+                            class="btn"
+                        >
+                            Edit
+                        </a>
+
+
+                        <form
+                            method="POST"
+                            action="remove_post.php"
+                            class="inline-form"
+                            onsubmit="return confirm('Delete this post?')"
+                        >
+
+                            <input
+                                type="hidden"
+                                name="post_id"
+                                value="<?php echo $row['id']; ?>"
+                            >
+
+                            <?php echo csrf_field(); ?>
+
+                            <button
+                                type="submit"
+                                class="btn btn-danger"
+                            >
+                                Delete
+                            </button>
+
+                        </form>
+
+                    </div>
+
+            <?php
+
+                }
+
+            }
+
+            ?>
+
+
+            <!-- COMMENTS -->
+
+            <hr>
+
+            <h3 class="comments-title">
+                Comments
+            </h3>
+
+
+            <?php
+
+            $stmt = $conn->prepare("
+                SELECT username, comment
+                FROM comments
+                WHERE post_id = ?
+                ORDER BY created_at DESC
+            ");
+
+            $stmt->bind_param(
+                "i",
+                $row['id']
+            );
+
+            $stmt->execute();
+
+            $comments = $stmt->get_result();
+
+
+            if ($comments->num_rows > 0) {
+
+                while ($comment = $comments->fetch_assoc()) {
+
+            ?>
+
+                    <div class="comment">
+
+                        <strong>
+
+                            <?php
+                            echo htmlspecialchars(
+                                $comment['username']
+                            );
+                            ?>
+
+                        </strong>
+
+                        <p>
+
+                            <?php
+                            echo nl2br(
+                                htmlspecialchars(
+                                    $comment['comment']
+                                )
+                            );
+                            ?>
+
+                        </p>
+
+                    </div>
+
+            <?php
+
+                }
+
+            } else {
+
+                echo '<p class="no-comments">No comments yet.</p>';
+
+            }
+
+            $stmt->close();
+
+            ?>
+
+
+            <!-- COMMENT BUTTON -->
+
+            <?php
+
+            if (
+                isset($_SESSION['user_id']) &&
+                $_SESSION['user_role'] == "subscriber"
+            ) {
+
+            ?>
+
+                <a
+                    href="addcomment.php?post_id=<?php echo $row['id']; ?>"
+                    class="comment-btn"
+                >
+                    Add Comment
+                </a>
+
+            <?php } ?>
+
+
+        </article>
+
+    <?php } ?>
 
 </div>
 
-";
-
-}
-
-}else{
-
-echo "<p>No comments yet.</p>";
-
-}
-
-$stmt->close();
-
-?>
-
-</div>
-
-<?php } ?>
-
-</div>
 
 <?php
 include("footer.php");
