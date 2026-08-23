@@ -133,13 +133,6 @@ required>
     <span class="toggle-password" onclick="togglePassword('confirm_password', this)">Show</span>
 </div>
 
-<label>Confirm Password</label>
-
-<input
-type="password"
-name="confirm_password"
-placeholder="Confirm your password"
-required>
 
 <label>Role</label>
 
