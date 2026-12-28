@@ -1,24 +1,27 @@
-</div>
+</main>
 
-<footer>
-
-<p>
-© <?php echo date("Y"); ?> bLogify. All Rights Reserved.
-</p>
-
+<footer class="site-footer">
+    <p>© <?php echo date("Y"); ?> bLogify</p>
 </footer>
 
 <script>
-function togglePassword(fieldId, el){
-    const field = document.getElementById(fieldId);
-    if(field.type === "password"){
-        field.type = "text";
-        el.textContent = "Hide";
-    } else {
-        field.type = "password";
-        el.textContent = "Show";
-    }
-}
+document.querySelectorAll('.toggle-password').forEach(function (button) {
+    button.addEventListener('click', function () {
+        const field = document.getElementById(button.getAttribute('aria-controls'));
+        const show = field.type === 'password';
+        field.type = show ? 'text' : 'password';
+        button.textContent = show ? 'Hide' : 'Show';
+        button.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    });
+});
+
+document.querySelectorAll('form[data-confirm]').forEach(function (form) {
+    form.addEventListener('submit', function (event) {
+        if (!confirm(form.dataset.confirm)) {
+            event.preventDefault();
+        }
+    });
+});
 </script>
 
 </body>

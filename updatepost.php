@@ -1,218 +1,71 @@
 <?php
-session_start();
+require_once "db.php";
+require_role("author");
 
-if (!isset($_SESSION['user_id'])) {
-    header("Location: login.php");
-    exit();
-}
-
-include("db.php");
-include("allheader.php");
-
-$user_id = $_SESSION['user_id'];
-
-if ($_SESSION['user_role'] != "author") {
-    header("Location: dashboard.php");
-    exit();
-}
-
-if (!isset($_GET['post_id']) || !is_numeric($_GET['post_id'])) {
-    die("Invalid Post.");
-}
-
-$post_id = (int)$_GET['post_id'];
-
-/* Load Categories */
-$stmt = $conn->prepare("SELECT * FROM categories ORDER BY name");
-$stmt->execute();
-$categories = $stmt->get_result();
+$user_id = (int)$_SESSION['user_id'];
+$post_id = (int)($_GET['post_id'] ?? 0);
 
 // Load only the author's own post
-$stmt = $conn->prepare("
-    SELECT *
-    FROM posts
-    WHERE id=? AND author_id=?
-");
-
+$stmt = $conn->prepare("SELECT * FROM posts WHERE id = ? AND author_id = ?");
 $stmt->bind_param("ii", $post_id, $user_id);
 $stmt->execute();
+$post = $stmt->get_result()->fetch_assoc();
+$stmt->close();
 
-$postResult = $stmt->get_result();
-
-if ($postResult->num_rows == 0) {
-    die("Access Denied.");
+if (!$post) {
+    show_not_found("You don't have a post here to edit");
 }
 
-$post = $postResult->fetch_assoc();
+$categories = $conn->query("SELECT id, name FROM categories ORDER BY name")->fetch_all(MYSQLI_ASSOC);
 
 $message = "";
-$messageType = "";
 
 if (isset($_POST['submit'])) {
 
     csrf_verify();
 
-    $title = trim($_POST['title']);
-    $content = trim($_POST['content']);
-    $category_id = $_POST['category_id'];
+    $post['title'] = trim($_POST['title']);
+    $post['content'] = trim($_POST['content']);
+    $post['category_id'] = (int)$_POST['category_id'];
 
-    $imageName = $post['image'];
+    $oldImage = $post['image'];
+    $imageName = $oldImage;
 
-    if (!empty($_FILES['image']['name'])) {
-
-        $allowed = ['jpg','jpeg','png','gif'];
-
-        $newImage = time() . "_" . basename($_FILES['image']['name']);
-
-        $extension = strtolower(pathinfo($newImage, PATHINFO_EXTENSION));
-
-        if (!in_array($extension, $allowed)) {
-
-            $message = "Only JPG, JPEG, PNG and GIF images are allowed.";
-            $messageType = "error";
-
-        } else {
-
-            move_uploaded_file(
-                $_FILES['image']['tmp_name'],
-                "image/" . $newImage
-            );
-
-            $imageName = $newImage;
-        }
+    if ($post['title'] === "" || $post['content'] === "") {
+        $message = "Add a title and some text before saving.";
+    } elseif (!category_exists($conn, $post['category_id'])) {
+        $message = "Choose a category.";
+    } elseif (!empty($_FILES['image']['name'])) {
+        list($imageName, $message) = save_uploaded_image($_FILES['image']);
     }
 
-    if (empty($message)) {
+    if ($message === "") {
 
         $stmt = $conn->prepare("
             UPDATE posts
-            SET
-                title=?,
-                content=?,
-                category_id=?,
-                image=?
-            WHERE
-                id=?
-                AND author_id=?
+            SET title = ?, content = ?, category_id = ?, image = ?
+            WHERE id = ? AND author_id = ?
         ");
+        $stmt->bind_param("ssisii", $post['title'], $post['content'], $post['category_id'], $imageName, $post_id, $user_id);
+        $stmt->execute();
+        $stmt->close();
 
-        $stmt->bind_param(
-            "ssisii",
-            $title,
-            $content,
-            $category_id,
-            $imageName,
-            $post_id,
-            $user_id
-        );
-
-        if ($stmt->execute()) {
-
-            $message = "Post updated successfully!";
-            $messageType = "success";
-
-            // Reload updated data
-            $post['title'] = $title;
-            $post['content'] = $content;
-            $post['category_id'] = $category_id;
-            $post['image'] = $imageName;
-
-        } else {
-
-            $message = "Failed to update post.";
-            $messageType = "error";
+        if ($imageName !== $oldImage) {
+            delete_unused_image($conn, $oldImage);
         }
 
-        $stmt->close();
+        flash("Changes saved.");
+        redirect("singlepost.php?post_id=$post_id");
     }
 }
+
+$submitLabel = "Save changes";
+$pageTitle = "Edit post";
+include "allheader.php";
 ?>
 
-<h2 style="text-align:center;">Update Blog</h2>
-
-<?php if(!empty($message)){ ?>
-
-<div class="<?php echo $messageType; ?>">
-    <?php echo htmlspecialchars($message); ?>
-</div>
-
-<?php } ?>
-
-<form method="POST" enctype="multipart/form-data">
-
-<?php echo csrf_field(); ?>
-
-<label>Blog Title</label>
-
-<input
-type="text"
-name="title"
-value="<?php echo htmlspecialchars($post['title']); ?>"
-required>
-
-<label>Blog Content</label>
-
-<textarea
-name="content"
-rows="10"
-required><?php echo htmlspecialchars($post['content']); ?></textarea>
-
-<label>Category</label>
-
-<select name="category_id">
+<h1>Edit post</h1>
 
 <?php
-mysqli_data_seek($categories,0);
-
-while($row=$categories->fetch_assoc()){
-
-$selected=($row['id']==$post['category_id']) ? "selected" : "";
-
-echo "<option value='{$row['id']}' $selected>"
-    .htmlspecialchars($row['name']).
-"</option>";
-
-}
-?>
-
-</select>
-
-<?php if(!empty($post['image'])){ ?>
-
-<p>Current Image</p>
-
-<img
-src="image/<?php echo htmlspecialchars($post['image']); ?>"
-width="250"
-style="border-radius:10px;">
-
-<?php } ?>
-
-<label>Replace Image</label>
-
-<input
-type="file"
-name="image"
-accept=".jpg,.jpeg,.png,.gif">
-
-<input
-class="btn"
-type="submit"
-name="submit"
-value="Update Blog">
-
-</form>
-
-<p style="text-align:center;margin-top:20px;">
-
-<a class="btn" href="dashboard.php">
-
-← Back to Dashboard
-
-</a>
-
-</p>
-
-<?php
-include("footer.php");
-?>
+include "postform.php";
+include "footer.php";

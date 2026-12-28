@@ -1,21 +1,9 @@
 <?php
-session_start();
-
-if (!isset($_SESSION['user_id'])) {
-    header("Location: login.php");
-    exit();
-}
-
-include "db.php";
-include "allheader.php";
-
-if ($_SESSION['user_role'] != "admin") {
-    header("Location: dashboard.php");
-    exit();
-}
+require_once "db.php";
+require_role("admin");
 
 $message = "";
-$messageType = "";
+$name = "";
 
 if (isset($_POST['submit'])) {
 
@@ -23,80 +11,73 @@ if (isset($_POST['submit'])) {
 
     $name = trim($_POST['name']);
 
-    if (empty($name)) {
+    if ($name === "" || mb_strlen($name) > 100) {
 
-        $message = "Category name cannot be empty.";
-        $messageType = "error";
+        $message = "Enter a category name of up to 100 characters.";
 
     } else {
 
-        $check = $conn->prepare("SELECT id FROM categories WHERE name=?");
-        $check->bind_param("s",$name);
+        $check = $conn->prepare("SELECT id FROM categories WHERE name = ?");
+        $check->bind_param("s", $name);
         $check->execute();
-        $check->store_result();
-
-        if($check->num_rows>0){
-
-            $message="Category already exists.";
-            $messageType="error";
-
-        }else{
-
-            $stmt=$conn->prepare("INSERT INTO categories(name) VALUES(?)");
-            $stmt->bind_param("s",$name);
-
-            if($stmt->execute()){
-
-                $message="Category added successfully!";
-                $messageType="success";
-
-            }else{
-
-                $message="Something went wrong.";
-                $messageType="error";
-
-            }
-
-            $stmt->close();
-        }
-
+        $exists = $check->get_result()->num_rows > 0;
         $check->close();
+
+        if ($exists) {
+
+            $message = "That category already exists.";
+
+        } else {
+
+            $stmt = $conn->prepare("INSERT INTO categories (name) VALUES (?)");
+            $stmt->bind_param("s", $name);
+            $stmt->execute();
+            $stmt->close();
+
+            flash("Category added.");
+            redirect("addcategory.php");
+        }
     }
 }
+
+$categories = $conn->query("
+    SELECT categories.id, categories.name, COUNT(posts.id) AS post_count
+    FROM categories
+    LEFT JOIN posts ON posts.category_id = categories.id
+    GROUP BY categories.id, categories.name
+    ORDER BY categories.name
+")->fetch_all(MYSQLI_ASSOC);
+
+$pageTitle = "Categories";
+include "allheader.php";
 ?>
 
-<h2 style="text-align:center;">Add Category</h2>
+<h1>Categories</h1>
 
-<?php
-if(!empty($message)){
-    echo "<div class='$messageType'>$message</div>";
-}
-?>
+<?php show_message($message, "error"); ?>
 
-<form method="POST">
-
-<?php echo csrf_field(); ?>
-
-<label>Category Name</label>
-
-<input
-type="text"
-name="name"
-placeholder="Enter Category Name"
-required>
-
-<input
-class="btn"
-type="submit"
-name="submit"
-value="Add Category">
-
+<form method="POST" class="inline-add">
+    <?php echo csrf_field(); ?>
+    <div>
+        <label for="name">New category</label>
+        <input type="text" name="name" id="name" value="<?php echo e($name); ?>" maxlength="100" required>
+    </div>
+    <button class="btn" type="submit" name="submit" value="1">Add category</button>
 </form>
 
-<p style="text-align:center;">
-<a class="btn" href="dashboard.php">← Back to Dashboard</a>
-</p>
+<?php if ($categories) { ?>
+    <ul class="rows">
+        <?php foreach ($categories as $category) { ?>
+            <li class="row">
+                <div class="row-main">
+                    <a class="row-title" href="displaypost.php?category=<?php echo (int)$category['id']; ?>"><?php echo e($category['name']); ?></a>
+                </div>
+                <span class="quiet"><?php echo $category['post_count'] == 1 ? '1 post' : (int)$category['post_count'] . ' posts'; ?></span>
+            </li>
+        <?php } ?>
+    </ul>
+<?php } else { ?>
+    <p>No categories yet. Authors need at least one before they can publish.</p>
+<?php } ?>
 
-<?php
-include("footer.php");
-?>
+<?php include "footer.php"; ?>

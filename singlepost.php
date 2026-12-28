@@ -1,280 +1,100 @@
 <?php
+require_once "db.php";
 
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
-
-include("db.php");
-include("allheader.php");
-
-
-
-if (!isset($_GET['post_id']) || !is_numeric($_GET['post_id'])) {
-    die("Invalid blog post.");
-}
-
-$post_id = intval($_GET['post_id']);
-
-
+$post_id = (int)($_GET['post_id'] ?? 0);
 
 $stmt = $conn->prepare("
-    SELECT
-        posts.*,
-        users.name AS author_name,
-        categories.name AS category_name
+    SELECT posts.*, users.name AS author_name, categories.name AS category_name
     FROM posts
-    LEFT JOIN users
-        ON posts.author_id = users.id
-    LEFT JOIN categories
-        ON posts.category_id = categories.id
+    LEFT JOIN users ON posts.author_id = users.id
+    LEFT JOIN categories ON posts.category_id = categories.id
     WHERE posts.id = ?
 ");
-
 $stmt->bind_param("i", $post_id);
-
 $stmt->execute();
-
-$result = $stmt->get_result();
-
-
-/*
-|--------------------------------------------------------------------------
-| Check if post exists
-|--------------------------------------------------------------------------
-*/
-
-if ($result->num_rows == 0) {
-    die("Blog post not found.");
-}
-
-$post = $result->fetch_assoc();
-
+$post = $stmt->get_result()->fetch_assoc();
 $stmt->close();
 
-
-$blogImage = "";
-
-if (
-    !empty($post['image']) &&
-    file_exists("image/" . $post['image'])
-) {
-    $blogImage = "image/" . $post['image'];
+if (!$post) {
+    show_not_found("This post doesn't exist");
 }
 
+$stmt = $conn->prepare("
+    SELECT username, comment, created_at
+    FROM comments
+    WHERE post_id = ?
+    ORDER BY created_at DESC, id DESC
+");
+$stmt->bind_param("i", $post_id);
+$stmt->execute();
+$comments = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
+$stmt->close();
+
+$pageTitle = $post['title'];
+include "allheader.php";
 ?>
 
+<div class="sheet">
 
-<div class="blog-feed">
+<article class="entry entry-full">
 
-    <article class="blog-post">
-
-
-        <!-- AUTHOR AND DATE -->
-
-        <div class="post-author">
-
-            <div class="author-details">
-
-                <strong>
-
-                    <?php
-                    echo htmlspecialchars(
-                        $post['author_name']
-                    );
-                    ?>
-
-                </strong>
-
-                <span>
-
-                    <?php
-                    echo htmlspecialchars(
-                        $post['created_at']
-                    );
-                    ?>
-
-                </span>
-
-            </div>
-
-        </div>
-
-
-        <!-- BLOG IMAGE -->
-
-        <?php if ($blogImage != "") { ?>
-
-            <img
-                src="<?php echo htmlspecialchars($blogImage); ?>"
-                alt="Blog Image"
-                class="post-image"
-            >
-
-        <?php } ?>
-
-
-        <!-- BLOG TITLE -->
-
-        <h1 class="post-title">
-
-            <?php
-            echo htmlspecialchars(
-                $post['title']
-            );
-            ?>
-
-        </h1>
-
-
-        <!-- CATEGORY -->
-
+    <div class="margin-note">
+        <strong><?php echo e($post['author_name'] ?? 'Former member'); ?></strong>
+        <span><?php echo format_date($post['created_at']); ?></span>
         <?php if (!empty($post['category_name'])) { ?>
+            <a href="displaypost.php?category=<?php echo (int)$post['category_id']; ?>"><?php echo e($post['category_name']); ?></a>
+        <?php } ?>
+    </div>
 
-            <div class="post-category">
+    <div class="entry-body">
 
-                <?php
-                echo htmlspecialchars(
-                    $post['category_name']
-                );
-                ?>
+        <h1><?php echo e($post['title']); ?></h1>
 
+        <?php if (!empty($post['image']) && is_file(IMAGE_DIR . $post['image'])) { ?>
+            <img class="entry-image" src="image/<?php echo e(rawurlencode($post['image'])); ?>" alt="">
+        <?php } ?>
+
+        <div class="prose"><?php echo nl2br(e($post['content'])); ?></div>
+
+        <?php if (has_role("author") && $_SESSION['user_id'] == $post['author_id']) { ?>
+            <div class="actions">
+                <a href="updatepost.php?post_id=<?php echo $post_id; ?>">Edit</a>
+                <form method="POST" action="remove_post.php" data-confirm="Delete this post and its comments? This can't be undone.">
+                    <?php echo csrf_field(); ?>
+                    <input type="hidden" name="post_id" value="<?php echo $post_id; ?>">
+                    <button type="submit" class="link-danger">Delete</button>
+                </form>
             </div>
-
         <?php } ?>
 
+    </div>
 
-        <!-- FULL BLOG CONTENT -->
+</article>
 
-        <div class="post-content full-post-content">
+<section class="comments" id="comments" aria-labelledby="comments-title">
 
-            <?php
+    <h2 id="comments-title"><?php echo $comments ? comment_count_label(count($comments)) : 'No comments yet'; ?></h2>
 
-            echo nl2br(
-                htmlspecialchars(
-                    $post['content']
-                )
-            );
+    <?php if (has_role("subscriber")) { ?>
+        <form method="POST" action="addcomment.php?post_id=<?php echo $post_id; ?>">
+            <?php echo csrf_field(); ?>
+            <label for="comment">Your comment</label>
+            <textarea name="comment" id="comment" class="ruled" rows="3" required></textarea>
+            <button class="btn" type="submit">Post comment</button>
+        </form>
+    <?php } elseif (!is_logged_in()) { ?>
+        <p><a href="login.php?post_id=<?php echo $post_id; ?>">Log in to comment</a></p>
+    <?php } ?>
 
-            ?>
-
+    <?php foreach ($comments as $comment) { ?>
+        <div class="comment">
+            <p class="comment-by"><strong><?php echo e($comment['username']); ?></strong> <span class="quiet"><?php echo format_date($comment['created_at']); ?></span></p>
+            <p><?php echo nl2br(e($comment['comment'])); ?></p>
         </div>
+    <?php } ?>
 
-
-        <!-- BACK TO BLOGS -->
-
-        <div class="read-more-container">
-
-            <a
-                href="displaypost.php"
-                class="read-more-btn"
-            >
-                ← Back to Blogs
-            </a>
-
-        </div>
-
-
-        <!-- COMMENTS -->
-
-        <hr>
-
-        <h3 class="comments-title">
-            Comments
-        </h3>
-
-
-        <?php
-
-        $commentStmt = $conn->prepare("
-            SELECT username, comment
-            FROM comments
-            WHERE post_id = ?
-            ORDER BY created_at DESC
-        ");
-
-        $commentStmt->bind_param(
-            "i",
-            $post_id
-        );
-
-        $commentStmt->execute();
-
-        $comments = $commentStmt->get_result();
-
-
-        if ($comments->num_rows > 0) {
-
-            while ($comment = $comments->fetch_assoc()) {
-
-        ?>
-
-                <div class="comment">
-
-                    <strong>
-
-                        <?php
-                        echo htmlspecialchars(
-                            $comment['username']
-                        );
-                        ?>
-
-                    </strong>
-
-                    <p>
-
-                        <?php
-                        echo nl2br(
-                            htmlspecialchars(
-                                $comment['comment']
-                            )
-                        );
-                        ?>
-
-                    </p>
-
-                </div>
-
-        <?php
-
-            }
-
-        } else {
-
-            echo '<p class="no-comments">No comments yet.</p>';
-
-        }
-
-        $commentStmt->close();
-
-        ?>
-
-
-        <!-- ADD COMMENT -->
-
-        <?php
-
-        if (
-            isset($_SESSION['user_id']) &&
-            $_SESSION['user_role'] == "subscriber"
-        ) {
-
-        ?>
-
-            <a
-                href="addcomment.php?post_id=<?php echo $post_id; ?>"
-                class="comment-btn"
-            >
-                Add Comment
-            </a>
-
-        <?php } ?>
-
-
-    </article>
+</section>
 
 </div>
 
-
-<?php
-include("footer.php");
-?>
+<?php include "footer.php"; ?>

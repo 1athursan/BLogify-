@@ -1,119 +1,43 @@
 <?php
-session_start();
+// Saves a comment sent from the form on singlepost.php
+require_once "db.php";
 
-if (!isset($_SESSION['user_id'])) {
-    header("Location: login.php");
-    exit();
+$post_id = (int)($_GET['post_id'] ?? 0);
+
+if (!is_logged_in()) {
+    redirect("login.php?post_id=$post_id");
 }
 
-include "db.php";
-include "allheader.php";
-
-// Only subscribers can comment
-if ($_SESSION['user_role'] != "subscriber") {
-    header("Location: displaypost.php");
-    exit();
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !has_role("subscriber")) {
+    redirect("singlepost.php?post_id=$post_id#comments");
 }
 
-if (!isset($_GET['post_id'])) {
-    die("Invalid Post.");
-}
+csrf_verify();
 
-$post_id = (int)$_GET['post_id'];
-
-// Check whether post exists
-$stmt = $conn->prepare("SELECT id FROM posts WHERE id=?");
-$stmt->bind_param("i",$post_id);
+$stmt = $conn->prepare("SELECT id FROM posts WHERE id = ?");
+$stmt->bind_param("i", $post_id);
 $stmt->execute();
+$exists = $stmt->get_result()->num_rows > 0;
+$stmt->close();
 
-$post = $stmt->get_result();
-
-if($post->num_rows==0){
-    die("Post not found.");
+if (!$exists) {
+    show_not_found("This post doesn't exist");
 }
 
-$message="";
-$messageType="";
+$comment = trim($_POST['comment'] ?? "");
 
-if(isset($_POST['submit'])){
+if ($comment === "") {
 
-    csrf_verify();
+    flash("Write something before posting your comment.", "error");
 
-    $comment=trim($_POST['comment']);
+} else {
 
-    if(empty($comment)){
+    $stmt = $conn->prepare("INSERT INTO comments (post_id, username, email, comment) VALUES (?, ?, ?, ?)");
+    $stmt->bind_param("isss", $post_id, $_SESSION['user_name'], $_SESSION['user_email'], $comment);
+    $stmt->execute();
+    $stmt->close();
 
-        $message="Comment cannot be empty.";
-        $messageType="error";
-
-    }else{
-
-        $stmt=$conn->prepare("
-            INSERT INTO comments
-            (post_id,username,email,comment)
-            VALUES(?,?,?,?)
-        ");
-
-        $stmt->bind_param(
-            "isss",
-            $post_id,
-            $_SESSION['user_name'],
-            $_SESSION['user_email'],
-            $comment
-        );
-
-        if($stmt->execute()){
-
-            $message="Comment added successfully!";
-            $messageType="success";
-
-        }else{
-
-            $message="Failed to add comment.";
-            $messageType="error";
-
-        }
-
-        $stmt->close();
-    }
-
+    flash("Comment posted.");
 }
-?>
 
-<h2 style="text-align:center;">Add Comment</h2>
-
-<?php
-if(!empty($message)){
-    echo "<div class='$messageType'>$message</div>";
-}
-?>
-
-<form method="POST">
-
-<?php echo csrf_field(); ?>
-
-<label>Your Comment</label>
-
-<textarea
-name="comment"
-rows="8"
-placeholder="Write your comment..."
-required></textarea>
-
-<input
-class="btn"
-type="submit"
-name="submit"
-value="Post Comment">
-
-</form>
-
-<p style="text-align:center;">
-<a class="btn" href="displaypost.php">
-← Back to Posts
-</a>
-</p>
-
-<?php
-include("footer.php");
-?>
+redirect("singlepost.php?post_id=$post_id");

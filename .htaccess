@@ -1,0 +1,8 @@
+Options -Indexes
+
+# Never serve hidden files (.env), database dumps, logs, backups or docs
+<FilesMatch "(?i)(^\.|\.(sql|md|log|zip)$)">
+    Require all denied
+</FilesMatch>
+
+RedirectMatch 404 "/(\.git|sessions)(/|$)"

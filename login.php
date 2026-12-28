@@ -1,16 +1,16 @@
 <?php
-session_start();
+require_once "db.php";
 
-if (isset($_SESSION['user_id'])) {
-    header("Location: dashboard.php");
-    exit();
+// Set when someone follows "Log in to comment" on a post
+$return_post = isset($_GET['post_id']) ? (int)$_GET['post_id'] : 0;
+$destination = $return_post > 0 ? "singlepost.php?post_id=$return_post#comments" : "dashboard.php";
+
+if (is_logged_in()) {
+    redirect($destination);
 }
 
-include "db.php";
-include "allheader.php";
-
 $message = "";
-$messageType = "";
+$email = "";
 
 if (isset($_POST['submit'])) {
 
@@ -18,127 +18,93 @@ if (isset($_POST['submit'])) {
 
     $email = trim($_POST['email']);
     $password = trim($_POST['password']);
+    $ip = $_SERVER['REMOTE_ADDR'];
 
-    $stmt = $conn->prepare(
-        "SELECT id, name, email, password, role
-         FROM users
-         WHERE email = ?"
-    );
+    if (too_many_login_attempts($conn, $email, $ip)) {
 
-    $stmt->bind_param("s", $email);
-    $stmt->execute();
-
-    $result = $stmt->get_result();
-
-    if ($result->num_rows == 1) {
-
-        $user = $result->fetch_assoc();
-
-        if (password_verify($password, $user['password'])) {
-
-    // Password is already hashed
-    $loginSuccess = true;
-
-} elseif ($password === $user['password']) {
-
-    // Old account has a plain-text password.
-    // Convert it to a secure hash.
-    $newHash = password_hash($password, PASSWORD_DEFAULT);
-
-    $update = $conn->prepare(
-        "UPDATE users SET password = ? WHERE id = ?"
-    );
-
-    $update->bind_param("si", $newHash, $user['id']);
-    $update->execute();
-    $update->close();
-
-    $loginSuccess = true;
-
-} else {
-
-    $loginSuccess = false;
-}
-
-
-if ($loginSuccess) {
-
-    session_regenerate_id(true);
-
-    $_SESSION['user_id'] = $user['id'];
-    $_SESSION['user_name'] = $user['name'];
-    $_SESSION['user_email'] = $user['email'];
-    $_SESSION['user_role'] = $user['role'];
-
-    header("Location: dashboard.php");
-    exit();
-
-} else {
-
-    $message = "Incorrect password.";
-    $messageType = "error";
-}
+        $message = "Too many failed attempts. Wait " . LOGIN_WINDOW_MINUTES . " minutes, then try again.";
 
     } else {
 
-        $message = "Email not found.";
-        $messageType = "error";
+        $stmt = $conn->prepare("SELECT id, name, email, password, role FROM users WHERE email = ?");
+        $stmt->bind_param("s", $email);
+        $stmt->execute();
+        $user = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
 
+        $loginSuccess = false;
+
+        if (!$user) {
+
+            // Do the same work as for a real account, so that response
+            // time doesn't reveal which emails are registered.
+            password_hash($password, PASSWORD_DEFAULT);
+
+        } elseif (password_get_info($user['password'])['algo'] !== null) {
+
+            $loginSuccess = password_verify($password, $user['password']);
+
+        } elseif (hash_equals($user['password'], $password)) {
+
+            // Old account still stored as plain text: convert it to a hash.
+            // Never reached for hashed passwords, so a leaked hash can't be
+            // used to log in.
+            $newHash = password_hash($password, PASSWORD_DEFAULT);
+            $update = $conn->prepare("UPDATE users SET password = ? WHERE id = ?");
+            $update->bind_param("si", $newHash, $user['id']);
+            $update->execute();
+            $update->close();
+
+            $loginSuccess = true;
+        }
+
+        if ($loginSuccess) {
+
+            clear_failed_logins($conn, $email, $ip);
+            session_regenerate_id(true);
+
+            $_SESSION['user_id'] = $user['id'];
+            $_SESSION['user_name'] = $user['name'];
+            $_SESSION['user_email'] = $user['email'];
+            $_SESSION['user_role'] = $user['role'];
+
+            redirect($destination);
+        }
+
+        record_failed_login($conn, $email, $ip);
+        $message = "Email or password is incorrect.";
     }
-
-    $stmt->close();
 }
+
+$pageTitle = "Log in";
+include "allheader.php";
 ?>
 
-<h2 style="text-align:center;margin-top:30px;">
-Login
-</h2>
+<div class="form-page">
 
-<?php if(!empty($message)){ ?>
+<h1>Log in</h1>
 
-<div class="<?php echo $messageType; ?>">
-    <?php echo htmlspecialchars($message); ?>
-</div>
-
-<?php } ?>
+<?php show_message($message, "error"); ?>
 
 <form method="POST">
 
     <?php echo csrf_field(); ?>
 
-    <label>Email Address</label>
+    <label for="email">Email address</label>
+    <input type="email" name="email" id="email" value="<?php echo e($email); ?>" autocomplete="email" required>
 
-    <input
-        type="email"
-        name="email"
-        placeholder="Enter your email"
-        autocomplete="email"
-        required>
-
-    <label>Password</label>
-
+    <label for="password">Password</label>
     <div class="password-wrapper">
-        <input
-            type="password"
-            name="password"
-            id="password"
-            placeholder="Enter your password"
-            autocomplete="current-password"
-            required>
-        <span class="toggle-password" onclick="togglePassword('password', this)">Show</span>
+        <input type="password" name="password" id="password" autocomplete="current-password" required>
+        <button type="button" class="toggle-password" aria-controls="password" aria-label="Show password">Show</button>
     </div>
 
-    <input
-        class="btn"
-        type="submit"
-        name="submit"
-        value="Login">
+    <button class="btn" type="submit" name="submit" value="1">Log in</button>
 
 </form>
 
-<p style="text-align:center;margin-top:20px;">
-Don't have an account?
-<a href="register.php">Register Here</a>
-</p>
+<p>New to bLogify? <a href="register.php">Create an account</a></p>
 
-<?php include("footer.php"); ?>
+</div>
+
+<?php include "footer.php"; ?>

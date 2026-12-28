@@ -1,135 +1,60 @@
 <?php
+require_once __DIR__ . '/session.php';
+require_once __DIR__ . '/functions.php';
 
-if (session_status() == PHP_SESSION_NONE) {
+$currentPage = basename($_SERVER['SCRIPT_NAME']);
 
-    $sessionPath = __DIR__ . '/sessions';
-
-    if (!is_dir($sessionPath)) {
-        mkdir($sessionPath, 0755, true);
-    }
-
-    session_save_path($sessionPath);
-
-    session_start();
+function nav_link($page, $label, $currentPage) {
+    $current = $page === $currentPage ? ' aria-current="page"' : '';
+    echo '<li><a href="' . $page . '"' . $current . '>' . $label . '</a></li>';
 }
-
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-
 <meta charset="UTF-8">
-
-<meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0"
->
-
-<title>bLogify</title>
-
-<link
-    rel="stylesheet"
-    href="allstyle.css?v=<?php echo filemtime('allstyle.css'); ?>"
->
-
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title><?php echo isset($pageTitle) ? e($pageTitle) . ' | bLogify' : 'bLogify'; ?></title>
+<link rel="stylesheet" href="allstyle.css?v=<?php echo filemtime(__DIR__ . '/allstyle.css'); ?>">
 </head>
-
 <body>
 
+<a class="skip-link" href="#main">Skip to content</a>
 
-<header class="mainheader">
+<header class="site-header">
+    <div class="site-header-inner">
+        <a class="logo" href="displaypost.php">bLogify</a>
 
+        <nav aria-label="Main">
+            <ul>
+                <?php
+                nav_link('displaypost.php', 'Home', $currentPage);
 
-    <!-- LOGO -->
+                if (is_logged_in()) {
+                    nav_link('dashboard.php', 'Dashboard', $currentPage);
 
-    <div class="logo">
+                    if (has_role('author')) {
+                        nav_link('createpost.php', 'Write', $currentPage);
+                    }
+                    if (has_role('admin')) {
+                        nav_link('addcategory.php', 'Categories', $currentPage);
+                    }
 
-        <a href="displaypost.php">
-            bLogify
-        </a>
-
+                    nav_link('logout.php', 'Log out', $currentPage);
+                } else {
+                    nav_link('login.php', 'Log in', $currentPage);
+                    nav_link('register.php', 'Register', $currentPage);
+                }
+                ?>
+            </ul>
+        </nav>
     </div>
-
-
-    <!-- NAVIGATION -->
-
-    <nav>
-
-        <ul>
-
-            <li>
-                <a href="displaypost.php">
-                    Home
-                </a>
-            </li>
-
-
-            <?php if (isset($_SESSION['user_id'])) { ?>
-
-
-                <li>
-                    <a href="dashboard.php">
-                        Dashboard
-                    </a>
-                </li>
-
-
-                <?php if ($_SESSION['user_role'] == "author") { ?>
-
-                    <li>
-                        <a href="createpost.php">
-                            Create Post
-                        </a>
-                    </li>
-
-                <?php } ?>
-
-
-                <?php if ($_SESSION['user_role'] == "admin") { ?>
-
-                    <li>
-                        <a href="addcategory.php">
-                            Categories
-                        </a>
-                    </li>
-
-                <?php } ?>
-
-
-                <li>
-                    <a href="logout.php">
-                        Logout
-                    </a>
-                </li>
-
-
-            <?php } else { ?>
-
-
-                <li>
-                    <a href="login.php">
-                        Login
-                    </a>
-                </li>
-
-
-                <li>
-                    <a href="register.php">
-                        Register
-                    </a>
-                </li>
-
-
-            <?php } ?>
-
-        </ul>
-
-    </nav>
-
-
 </header>
 
-
-<div class="container">
+<main id="main">
+<?php
+if (isset($_SESSION['flash'])) {
+    show_message($_SESSION['flash']['message'], $_SESSION['flash']['type']);
+    unset($_SESSION['flash']);
+}
+?>

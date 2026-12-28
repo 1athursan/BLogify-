@@ -1,16 +1,22 @@
 <?php
-session_start();
+require_once "db.php";
 
-if (isset($_SESSION['user_id'])) {
-    header("Location: dashboard.php");
-    exit();
+if (is_logged_in()) {
+    redirect("dashboard.php");
 }
 
-include "db.php";
-include "allheader.php";
+const MIN_PASSWORD_LENGTH = 8;
+
+// Admin accounts are never created from this public form.
+$roles = [
+    'subscriber' => 'Read and comment',
+    'author'     => 'Write posts',
+];
 
 $message = "";
-$messageType = "";
+$name = "";
+$email = "";
+$role = "subscriber";
 
 if (isset($_POST['submit'])) {
 
@@ -20,152 +26,104 @@ if (isset($_POST['submit'])) {
     $email = trim($_POST['email']);
     $password = trim($_POST['password']);
     $confirm_password = trim($_POST['confirm_password']);
-    $role = $_POST['role'];
+    $role = $_POST['role'] ?? "";
 
-    if ($password != $confirm_password) {
+    if ($name === "" || mb_strlen($name) > 100) {
 
-        $message = "Passwords do not match.";
-        $messageType = "error";
+        $message = "Enter a name of up to 100 characters.";
+
+    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 150) {
+
+        $message = "Enter a valid email address.";
+
+    } elseif (mb_strlen($password) < MIN_PASSWORD_LENGTH) {
+
+        $message = "Use a password of at least " . MIN_PASSWORD_LENGTH . " characters.";
+
+    } elseif ($password !== $confirm_password) {
+
+        $message = "The passwords don't match.";
+
+    } elseif (!is_string($role) || !isset($roles[$role])) {
+
+        $message = "Choose how you'll use bLogify.";
 
     } else {
 
-        $check = $conn->prepare("SELECT id FROM users WHERE email=?");
+        $check = $conn->prepare("SELECT id FROM users WHERE email = ?");
         $check->bind_param("s", $email);
         $check->execute();
-        $check->store_result();
+        $exists = $check->get_result()->num_rows > 0;
+        $check->close();
 
-        if ($check->num_rows > 0) {
+        if ($exists) {
 
-            $message = "Email already exists.";
-            $messageType = "error";
+            $message = "That email already has an account. Log in instead.";
 
         } else {
 
             $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
 
-            $stmt = $conn->prepare("
-                INSERT INTO users
-                (name,email,password,role)
-                VALUES(?,?,?,?)
-            ");
-
-            $stmt->bind_param(
-                "ssss",
-                $name,
-                $email,
-                $hashedPassword,
-                $role
-            );
-
-            if ($stmt->execute()) {
-
-                $message = "Registration successful! You can now login.";
-                $messageType = "success";
-
-            } else {
-
-                $message = "Registration failed.";
-                $messageType = "error";
-
-            }
-
+            $stmt = $conn->prepare("INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)");
+            $stmt->bind_param("ssss", $name, $email, $hashedPassword, $role);
+            $stmt->execute();
             $stmt->close();
-        }
 
-        $check->close();
+            flash("Account created. You can log in now.");
+            redirect("login.php");
+        }
     }
 }
+
+$pageTitle = "Create an account";
+include "allheader.php";
 ?>
 
-<h2 style="text-align:center;margin-top:30px;">
-Create Account
-</h2>
+<div class="form-page">
 
-<?php if(!empty($message)){ ?>
+<h1>Create an account</h1>
 
-<div class="<?php echo $messageType; ?>">
-    <?php echo htmlspecialchars($message); ?>
-</div>
-
-<?php } ?>
+<?php show_message($message, "error"); ?>
 
 <form method="POST">
 
-<?php echo csrf_field(); ?>
+    <?php echo csrf_field(); ?>
 
-<label>Full Name</label>
+    <label for="name">Full name</label>
+    <input type="text" name="name" id="name" value="<?php echo e($name); ?>" maxlength="100" autocomplete="name" required>
 
-<input
-type="text"
-name="name"
-placeholder="Enter your full name"
-required>
+    <label for="email">Email address</label>
+    <input type="email" name="email" id="email" value="<?php echo e($email); ?>" maxlength="150" autocomplete="email" required>
 
-<label>Email Address</label>
+    <label for="password">Password</label>
+    <p class="hint" id="password-hint">At least <?php echo MIN_PASSWORD_LENGTH; ?> characters.</p>
+    <div class="password-wrapper">
+        <input type="password" name="password" id="password" minlength="<?php echo MIN_PASSWORD_LENGTH; ?>" aria-describedby="password-hint" autocomplete="new-password" required>
+        <button type="button" class="toggle-password" aria-controls="password" aria-label="Show password">Show</button>
+    </div>
 
-<input
-type="email"
-name="email"
-placeholder="Enter your email"
-required>
+    <label for="confirm_password">Confirm password</label>
+    <div class="password-wrapper">
+        <input type="password" name="confirm_password" id="confirm_password" autocomplete="new-password" required>
+        <button type="button" class="toggle-password" aria-controls="confirm_password" aria-label="Show password">Show</button>
+    </div>
 
-<label>Password</label>
+    <fieldset>
+        <legend>What do you want to do?</legend>
+        <?php foreach ($roles as $value => $label) { ?>
+            <label class="choice">
+                <input type="radio" name="role" value="<?php echo $value; ?>" <?php echo $role === $value ? 'checked' : ''; ?> required>
+                <?php echo $label; ?>
+            </label>
+        <?php } ?>
+    </fieldset>
 
-<div class="password-wrapper">
-    <input
-    type="password"
-    name="password"
-    id="password"
-    placeholder="Create a password"
-    required>
-    <span class="toggle-password" onclick="togglePassword('password', this)">Show</span>
-</div>
-
-<label>Confirm Password</label>
-
-<div class="password-wrapper">
-    <input
-    type="password"
-    name="confirm_password"
-    id="confirm_password"
-    placeholder="Confirm your password"
-    required>
-    <span class="toggle-password" onclick="togglePassword('confirm_password', this)">Show</span>
-</div>
-
-
-<label>Role</label>
-
-<select name="role">
-
-<option value="subscriber">
-Subscriber
-</option>
-
-<option value="author">
-Author
-</option>
-
-</select>
-
-<input
-class="btn"
-type="submit"
-name="submit"
-value="Create Account">
+    <button class="btn" type="submit" name="submit" value="1">Create account</button>
 
 </form>
 
-<p style="text-align:center;margin-top:20px;">
+<p>Already have an account? <a href="login.php">Log in</a></p>
 
-Already have an account?
+</div>
 
-<a href="login.php">
-Login Here
-</a>
-
-</p>
-
-<?php
-include("footer.php");
-?>
+<?php include "footer.php"; ?>

@@ -1,96 +1,54 @@
 <?php
-
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-error_reporting(E_ALL);
-
-session_start();
-
-include("csrf.php");
-include("db.php");
-
-if (!isset($_SESSION['user_id'])) {
-    header("Location: login.php");
-    exit();
-}
+require_once "db.php";
+require_role("author");
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    header("Location: dashboard.php");
-    exit();
+    redirect("dashboard.php");
 }
 
 csrf_verify();
 
-if ($_SESSION['user_role'] !== "author") {
-    header("Location: dashboard.php");
-    exit();
+$user_id = (int)$_SESSION['user_id'];
+$post_id = (int)($_POST['post_id'] ?? 0);
+
+// Check ownership before touching anything
+$stmt = $conn->prepare("SELECT image FROM posts WHERE id = ? AND author_id = ?");
+$stmt->bind_param("ii", $post_id, $user_id);
+$stmt->execute();
+$post = $stmt->get_result()->fetch_assoc();
+$stmt->close();
+
+if (!$post) {
+    flash("That post isn't yours or no longer exists.", "error");
+    redirect("dashboard.php");
 }
 
-if (!isset($_POST['post_id']) || !is_numeric($_POST['post_id'])) {
-    die("Invalid Request.");
-}
-
-$user_id = (int) $_SESSION['user_id'];
-$post_id = (int) $_POST['post_id'];
-
-//Start transaction
 $conn->begin_transaction();
 
 try {
 
-
-    $stmt = $conn->prepare("
-        DELETE FROM comments
-        WHERE post_id = ?
-    ");
-
-    if (!$stmt) {
-        throw new Exception($conn->error);
-    }
-
+    $stmt = $conn->prepare("DELETE FROM comments WHERE post_id = ?");
     $stmt->bind_param("i", $post_id);
     $stmt->execute();
     $stmt->close();
 
-    $stmt = $conn->prepare("
-        DELETE FROM posts
-        WHERE id = ?
-        AND author_id = ?
-    ");
-
-    if (!$stmt) {
-        throw new Exception($conn->error);
-    }
-
+    $stmt = $conn->prepare("DELETE FROM posts WHERE id = ? AND author_id = ?");
     $stmt->bind_param("ii", $post_id, $user_id);
     $stmt->execute();
-
-    if ($stmt->affected_rows === 0) {
-        $stmt->close();
-        throw new Exception("Access denied or post not found.");
-    }
-
     $stmt->close();
 
-    /*
-     * Everything worked
-     */
     $conn->commit();
 
-    echo "<script>
-            alert('Post deleted successfully!');
-            window.location='dashboard.php';
-          </script>";
-    exit();
+} catch (mysqli_sql_exception $e) {
 
-} catch (Exception $e) {
-
-   
     $conn->rollback();
+    error_log("Deleting post $post_id failed: " . $e->getMessage());
 
-    die("Delete failed: " . htmlspecialchars($e->getMessage()));
+    flash("The post couldn't be deleted. Please try again.", "error");
+    redirect("dashboard.php");
 }
 
-$conn->close();
+delete_unused_image($conn, $post['image']);
 
-?>
+flash("Post deleted.");
+redirect("dashboard.php");
