@@ -13,6 +13,7 @@ function nav_link($page, $label, $currentPage) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="google-site-verification" content="Ed1yOMnM3-h0c05t497hDidRtZONfIqMcFxZdgJ_Fus">
 <title><?php echo isset($pageTitle) ? e($pageTitle) . ' | bLogify' : 'bLogify'; ?></title>
 <link rel="stylesheet" href="allstyle.css?v=<?php echo filemtime(__DIR__ . '/allstyle.css'); ?>">
 </head>
