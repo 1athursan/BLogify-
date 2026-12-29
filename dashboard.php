@@ -62,8 +62,8 @@ include "allheader.php";
         <ul class="rows">
             <?php foreach ($items as $item) { ?>
                 <li class="row">
-                    <?php if (!empty($item['image'])) { ?>
-                        <img class="row-thumb" src="image/<?php echo e(rawurlencode($item['image'])); ?>" alt="">
+                    <?php if (image_url($item['image']) !== "") { ?>
+                        <img class="row-thumb" src="<?php echo e(image_url($item['image'])); ?>" alt="">
                     <?php } ?>
                     <div class="row-main">
                         <a class="row-title" href="singlepost.php?post_id=<?php echo (int)$item['id']; ?>"><?php echo e($item['title']); ?></a>

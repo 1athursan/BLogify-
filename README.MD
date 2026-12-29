@@ -30,6 +30,15 @@ A secure PHP & MySQL blogging platform.
 
 Register offers the subscriber and author roles only. To make an admin, register an account, then change its `role` to `admin` in phpMyAdmin.
 
+## Deploy to Vercel
+
+The `Dockerfile` runs the site with Apache and PHP on Vercel's container runtime. There, sessions and uploaded images are stored in the database, because Vercel doesn't keep files.
+
+1. Create an online MySQL database, for example a free TiDB Cloud Starter instance, and run `schema.sql` in it.
+2. Import this repository in Vercel. `vercel.json` selects the Container preset.
+3. Under Settings > Environment Variables, add `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`, and `DB_SSL` with the value `true`.
+4. Redeploy.
+
 Developed by:
 Lathursan
 245056F

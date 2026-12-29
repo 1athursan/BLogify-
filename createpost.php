@@ -23,7 +23,7 @@ if (isset($_POST['submit'])) {
     } elseif (!category_exists($conn, $post['category_id'])) {
         $message = "Choose a category.";
     } elseif (!empty($_FILES['image']['name'])) {
-        list($imageName, $message) = save_uploaded_image($_FILES['image']);
+        list($imageName, $message) = save_uploaded_image($conn, $_FILES['image']);
     }
 
     if ($message === "") {

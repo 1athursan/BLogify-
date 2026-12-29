@@ -11,3 +11,6 @@ blogweb.zip
 
 # Login sessions from older versions
 sessions/
+
+# Vercel CLI
+.vercel

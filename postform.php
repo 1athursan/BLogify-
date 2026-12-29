@@ -31,12 +31,12 @@
         <div>
             <label for="image"><?php echo empty($post['image']) ? 'Image (optional)' : 'Replace image (optional)'; ?></label>
             <input type="file" name="image" id="image" accept=".jpg,.jpeg,.png,.gif" aria-describedby="image-hint">
-            <p class="hint" id="image-hint">JPG, PNG or GIF, up to 5 MB.</p>
+            <p class="hint" id="image-hint">JPG, PNG or GIF, up to 4 MB.</p>
         </div>
     </div>
 
-    <?php if (!empty($post['image'])) { ?>
-        <img class="current-image" src="image/<?php echo e(rawurlencode($post['image'])); ?>" alt="Current image">
+    <?php if (image_url($post['image']) !== "") { ?>
+        <img class="current-image" src="<?php echo e(image_url($post['image'])); ?>" alt="Current image">
     <?php } ?>
 
     <div class="actions">

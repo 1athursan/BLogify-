@@ -18,7 +18,7 @@ if (isset($_POST['submit'])) {
 
     $email = trim($_POST['email']);
     $password = trim($_POST['password']);
-    $ip = $_SERVER['REMOTE_ADDR'];
+    $ip = visitor_ip();
 
     if (too_many_login_attempts($conn, $email, $ip)) {
 

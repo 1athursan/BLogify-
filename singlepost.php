@@ -50,8 +50,8 @@ include "allheader.php";
 
         <h1><?php echo e($post['title']); ?></h1>
 
-        <?php if (!empty($post['image']) && is_file(IMAGE_DIR . $post['image'])) { ?>
-            <img class="entry-image" src="image/<?php echo e(rawurlencode($post['image'])); ?>" alt="">
+        <?php if (image_url($post['image']) !== "") { ?>
+            <img class="entry-image" src="<?php echo e(image_url($post['image'])); ?>" alt="">
         <?php } ?>
 
         <div class="prose"><?php echo nl2br(e($post['content'])); ?></div>

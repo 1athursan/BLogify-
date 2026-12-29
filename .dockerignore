@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+.vercel
+sessions
+*.log
+*.zip
+*.sql
+README.MD
+Dockerfile
+.dockerignore
+vercel.json

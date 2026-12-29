@@ -77,8 +77,8 @@ include "allheader.php";
                 </div>
 
                 <div class="entry-body">
-                    <?php if (!empty($post['image']) && is_file(IMAGE_DIR . $post['image'])) { ?>
-                        <img class="entry-thumb" src="image/<?php echo e(rawurlencode($post['image'])); ?>" alt="" loading="lazy">
+                    <?php if (image_url($post['image']) !== "") { ?>
+                        <img class="entry-thumb" src="<?php echo e(image_url($post['image'])); ?>" alt="" loading="lazy">
                     <?php } ?>
 
                     <h2><a href="<?php echo $url; ?>"><?php echo e($post['title']); ?></a></h2>

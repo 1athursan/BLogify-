@@ -1,7 +1,7 @@
 Options -Indexes
 
 # Never serve hidden files (.env), database dumps, logs, backups or docs
-<FilesMatch "(?i)(^\.|\.(sql|md|log|zip)$)">
+<FilesMatch "(?i)(^\.|^Dockerfile$|\.(sql|md|log|zip|json)$)">
     Require all denied
 </FilesMatch>
 

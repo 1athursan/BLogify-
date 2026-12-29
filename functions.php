@@ -1,10 +1,36 @@
 <?php
 const IMAGE_DIR = __DIR__ . '/image/';
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024; // Vercel refuses requests over 4.5 MB
 
 const LOGIN_WINDOW_MINUTES = 15;
 const MAX_FAILURES_PER_ACCOUNT = 5;
 const MAX_FAILURES_PER_IP = 20;
+
+// Set in the Dockerfile. Vercel doesn't keep files between requests, so
+// sessions and uploaded images go in the database there.
+function on_vercel() {
+    return getenv('BLOGIFY_HOST') === 'vercel';
+}
+
+function visitor_ip() {
+    // Vercel sits in front of the site and always sets this header itself,
+    // so visitors can't fake it. Elsewhere it can't be trusted.
+    if (on_vercel() && !empty($_SERVER['HTTP_X_REAL_IP'])) {
+        return $_SERVER['HTTP_X_REAL_IP'];
+    }
+    return $_SERVER['REMOTE_ADDR'];
+}
+
+// Address of a post's image, or "" if there is nothing to show.
+function image_url($name) {
+    if ($name === null || $name === "") {
+        return "";
+    }
+    if (is_file(IMAGE_DIR . $name)) {
+        return "image/" . rawurlencode($name);
+    }
+    return on_vercel() ? "image.php?name=" . rawurlencode($name) : "";
+}
 
 // Shorten text without cutting a multi-byte character in half.
 function preview($text, $length) {
@@ -25,11 +51,11 @@ function category_exists($conn, $category_id) {
 
 // Validate and store an uploaded image under a generated name.
 // Returns [file name, error message]; one of the two is always "".
-function save_uploaded_image($file) {
+function save_uploaded_image($conn, $file) {
     if ($file['error'] === UPLOAD_ERR_INI_SIZE
         || $file['error'] === UPLOAD_ERR_FORM_SIZE
         || $file['size'] > MAX_IMAGE_BYTES) {
-        return ["", "The image must be smaller than 5 MB."];
+        return ["", "The image must be smaller than 4 MB."];
     }
 
     if ($file['error'] !== UPLOAD_ERR_OK) {
@@ -50,6 +76,16 @@ function save_uploaded_image($file) {
 
     $name = bin2hex(random_bytes(16)) . '.' . $extensions[$info[2]];
 
+    if (on_vercel()) {
+        $data = file_get_contents($file['tmp_name']);
+        $stmt = $conn->prepare("INSERT INTO images (name, mime, data) VALUES (?, ?, ?)");
+        $stmt->bind_param("sss", $name, $info['mime'], $data);
+        $stmt->execute();
+        $stmt->close();
+
+        return [$name, ""];
+    }
+
     if (!move_uploaded_file($file['tmp_name'], IMAGE_DIR . $name)) {
         return ["", "The image could not be saved. Please try again."];
     }
@@ -57,7 +93,7 @@ function save_uploaded_image($file) {
     return [$name, ""];
 }
 
-// Delete an image file, unless a post still uses it.
+// Delete an image, unless a post still uses it.
 function delete_unused_image($conn, $name) {
     if ($name === null || $name === "" || $name !== basename($name)) {
         return;
@@ -69,7 +105,16 @@ function delete_unused_image($conn, $name) {
     $inUse = $stmt->get_result()->num_rows > 0;
     $stmt->close();
 
-    if (!$inUse && is_file(IMAGE_DIR . $name)) {
+    if ($inUse) {
+        return;
+    }
+
+    if (on_vercel()) {
+        $stmt = $conn->prepare("DELETE FROM images WHERE name = ?");
+        $stmt->bind_param("s", $name);
+        $stmt->execute();
+        $stmt->close();
+    } elseif (is_file(IMAGE_DIR . $name)) {
         unlink(IMAGE_DIR . $name);
     }
 }
@@ -134,6 +179,8 @@ function comment_count_label($count) {
 }
 
 function redirect($url) {
+    // Save the session first, so the next page is sure to see it
+    session_write_close();
     header("Location: " . $url);
     exit();
 }
