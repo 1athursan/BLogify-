@@ -12,6 +12,7 @@ A secure PHP & MySQL blogging platform.
 - CRUD Operations
 - Secure Password Hashing
 - Responsive UI
+- Likes, Search and Undo for deleted posts
 
 ## Technologies
 
@@ -38,6 +39,10 @@ The `Dockerfile` runs the site with Apache and PHP on Vercel's container runtime
 2. Import this repository in Vercel. `vercel.json` selects the Container preset.
 3. Under Settings > Environment Variables, add `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS`, and `DB_SSL` with the value `true`.
 4. Redeploy.
+
+## Fonts
+
+Titles use Stick No Bills and the interface uses Yaldevi, both by Mooniak under the SIL Open Font License. The licences are in `fonts/`.
 
 Developed by:
 Lathursan

@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !has_role("subscriber")) {
 
 csrf_verify();
 
-$stmt = $conn->prepare("SELECT id FROM posts WHERE id = ?");
+$stmt = $conn->prepare("SELECT id FROM posts WHERE id = ? AND " . LIVE_POSTS);
 $stmt->bind_param("i", $post_id);
 $stmt->execute();
 $exists = $stmt->get_result()->num_rows > 0;
@@ -37,7 +37,7 @@ if ($comment === "") {
     $stmt->execute();
     $stmt->close();
 
-    flash("Comment posted.");
+    flash("Comment posted");
 }
 
 redirect("singlepost.php?post_id=$post_id");

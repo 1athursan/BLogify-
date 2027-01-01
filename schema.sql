@@ -57,3 +57,18 @@ CREATE TABLE IF NOT EXISTS images (
     mime VARCHAR(50) NOT NULL,
     data MEDIUMBLOB NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS likes (
+    post_id INT NOT NULL,
+    user_id INT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (post_id, user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Posts waiting to be erased. Undo removes the row again.
+CREATE TABLE IF NOT EXISTS deleted_posts (
+    post_id INT PRIMARY KEY,
+    author_id INT NOT NULL,
+    deleted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX (deleted_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

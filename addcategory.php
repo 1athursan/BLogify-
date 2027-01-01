@@ -34,17 +34,17 @@ if (isset($_POST['submit'])) {
             $stmt->execute();
             $stmt->close();
 
-            flash("Category added.");
+            flash("Category added");
             redirect("addcategory.php");
         }
     }
 }
 
+// TiDB doesn't allow a subquery in a JOIN condition, so the posts are counted here
 $categories = $conn->query("
-    SELECT categories.id, categories.name, COUNT(posts.id) AS post_count
+    SELECT categories.id, categories.name,
+        (SELECT COUNT(*) FROM posts WHERE posts.category_id = categories.id AND " . LIVE_POSTS . ") AS post_count
     FROM categories
-    LEFT JOIN posts ON posts.category_id = categories.id
-    GROUP BY categories.id, categories.name
     ORDER BY categories.name
 ")->fetch_all(MYSQLI_ASSOC);
 
@@ -56,7 +56,7 @@ include "allheader.php";
 
 <?php show_message($message, "error"); ?>
 
-<form method="POST" class="inline-add">
+<form method="POST" class="inline-add page">
     <?php echo csrf_field(); ?>
     <div>
         <label for="name">New category</label>
@@ -66,13 +66,13 @@ include "allheader.php";
 </form>
 
 <?php if ($categories) { ?>
-    <ul class="rows">
-        <?php foreach ($categories as $category) { ?>
-            <li class="row">
-                <div class="row-main">
-                    <a class="row-title" href="displaypost.php?category=<?php echo (int)$category['id']; ?>"><?php echo e($category['name']); ?></a>
+    <ul class="books small">
+        <?php foreach ($categories as $i => $category) { ?>
+            <li class="book <?php echo cover_class($conn, $category['id']); ?>" style="--i:<?php echo $i; ?>">
+                <div class="cover" data-size="medium">
+                    <p class="cover-title"><a href="displaypost.php?category=<?php echo (int)$category['id']; ?>"><?php echo e($category['name']); ?></a></p>
+                    <p><?php echo $category['post_count'] == 1 ? '1 post' : (int)$category['post_count'] . ' posts'; ?></p>
                 </div>
-                <span class="quiet"><?php echo $category['post_count'] == 1 ? '1 post' : (int)$category['post_count'] . ' posts'; ?></span>
             </li>
         <?php } ?>
     </ul>

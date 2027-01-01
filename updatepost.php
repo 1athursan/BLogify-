@@ -6,7 +6,7 @@ $user_id = (int)$_SESSION['user_id'];
 $post_id = (int)($_GET['post_id'] ?? 0);
 
 // Load only the author's own post
-$stmt = $conn->prepare("SELECT * FROM posts WHERE id = ? AND author_id = ?");
+$stmt = $conn->prepare("SELECT * FROM posts WHERE id = ? AND author_id = ? AND " . LIVE_POSTS);
 $stmt->bind_param("ii", $post_id, $user_id);
 $stmt->execute();
 $post = $stmt->get_result()->fetch_assoc();
@@ -54,12 +54,19 @@ if (isset($_POST['submit'])) {
             delete_unused_image($conn, $oldImage);
         }
 
-        flash("Changes saved.");
+        flash("Changes saved");
         redirect("singlepost.php?post_id=$post_id");
+    }
+
+    // app.js shows the problem without reloading, so nothing typed is lost
+    if (wants_json()) {
+        send_json(['error' => $message]);
     }
 }
 
 $submitLabel = "Save changes";
+$busyLabel = "Saving";
+$doneLabel = "Saved";
 $pageTitle = "Edit post";
 include "allheader.php";
 ?>

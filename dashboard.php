@@ -5,13 +5,14 @@ if (!is_logged_in()) {
     redirect("login.php");
 }
 
+erase_expired_posts($conn);
+
 if (has_role("author")) {
 
     $stmt = $conn->prepare("
-        SELECT posts.id, posts.title, posts.image, posts.created_at,
-               (SELECT COUNT(*) FROM comments WHERE comments.post_id = posts.id) AS comment_count
+        SELECT posts.id, posts.title, posts.image, posts.created_at, posts.category_id, " . post_counts_sql() . "
         FROM posts
-        WHERE posts.author_id = ?
+        WHERE posts.author_id = ? AND " . LIVE_POSTS . "
         ORDER BY posts.created_at DESC, posts.id DESC
     ");
     $stmt->bind_param("i", $_SESSION['user_id']);
@@ -22,7 +23,7 @@ if (has_role("author")) {
         SELECT comments.post_id, comments.comment, comments.created_at, posts.title
         FROM comments
         JOIN posts ON posts.id = comments.post_id
-        WHERE comments.email = ?
+        WHERE comments.email = ? AND " . LIVE_POSTS . "
         ORDER BY comments.created_at DESC, comments.id DESC
         LIMIT 20
     ");
@@ -62,20 +63,18 @@ include "allheader.php";
         <ul class="rows">
             <?php foreach ($items as $item) { ?>
                 <li class="row">
-                    <?php if (image_url($item['image']) !== "") { ?>
-                        <img class="row-thumb" src="<?php echo e(image_url($item['image'])); ?>" alt="">
-                    <?php } ?>
+                    <span class="mini <?php echo cover_class($conn, $item['category_id']); ?>">
+                        <?php if (image_url($item['image']) !== "") { ?>
+                            <img src="<?php echo e(image_url($item['image'])); ?>" alt="">
+                        <?php } ?>
+                    </span>
                     <div class="row-main">
                         <a class="row-title" href="singlepost.php?post_id=<?php echo (int)$item['id']; ?>"><?php echo e($item['title']); ?></a>
-                        <p class="quiet"><?php echo format_date($item['created_at']); ?>, <?php echo comment_count_label($item['comment_count']); ?></p>
+                        <p class="quiet"><?php echo format_date($item['created_at']); ?>, <?php echo comment_count_label($item['comment_count']); ?>, <?php echo $item['like_count'] == 1 ? '1 like' : (int)$item['like_count'] . ' likes'; ?></p>
                     </div>
                     <div class="actions">
                         <a href="updatepost.php?post_id=<?php echo (int)$item['id']; ?>">Edit</a>
-                        <form method="POST" action="remove_post.php" data-confirm="Delete this post and its comments? This can't be undone.">
-                            <?php echo csrf_field(); ?>
-                            <input type="hidden" name="post_id" value="<?php echo (int)$item['id']; ?>">
-                            <button type="submit" class="link-danger">Delete</button>
-                        </form>
+                        <?php echo delete_button($item['id']); ?>
                     </div>
                 </li>
             <?php } ?>

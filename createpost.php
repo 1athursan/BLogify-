@@ -37,12 +37,19 @@ if (isset($_POST['submit'])) {
         $post_id = $stmt->insert_id;
         $stmt->close();
 
-        flash("Post published.");
+        flash("Post published");
         redirect("singlepost.php?post_id=$post_id");
+    }
+
+    // app.js shows the problem without reloading, so nothing typed is lost
+    if (wants_json()) {
+        send_json(['error' => $message]);
     }
 }
 
 $submitLabel = "Publish post";
+$busyLabel = "Publishing";
+$doneLabel = "Published";
 $pageTitle = "Write a post";
 include "allheader.php";
 ?>

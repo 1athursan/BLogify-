@@ -4,12 +4,12 @@ require_once "db.php";
 $post_id = (int)($_GET['post_id'] ?? 0);
 
 $stmt = $conn->prepare("
-    SELECT posts.*, users.name AS author_name, categories.name AS category_name
+    SELECT posts.*, users.name AS author_name, categories.name AS category_name, " . post_counts_sql() . "
     FROM posts
     LEFT JOIN users ON posts.author_id = users.id
     LEFT JOIN categories ON posts.category_id = categories.id
-    WHERE posts.id = ?
-");
+    WHERE posts.id = ? AND " . LIVE_POSTS
+);
 $stmt->bind_param("i", $post_id);
 $stmt->execute();
 $post = $stmt->get_result()->fetch_assoc();
@@ -30,48 +30,49 @@ $stmt->execute();
 $comments = $stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 $stmt->close();
 
+$photo = image_url($post['image']);
+
 $pageTitle = $post['title'];
 include "allheader.php";
 ?>
 
-<div class="sheet">
+<div class="opened <?php echo cover_class($conn, $post['category_id']); ?>">
 
-<article class="entry entry-full">
+<article>
 
-    <div class="margin-note">
-        <strong><?php echo e($post['author_name'] ?? 'Former member'); ?></strong>
-        <span><?php echo format_date($post['created_at']); ?></span>
-        <?php if (!empty($post['category_name'])) { ?>
-            <a href="displaypost.php?category=<?php echo (int)$post['category_id']; ?>"><?php echo e($post['category_name']); ?></a>
-        <?php } ?>
-    </div>
+    <header class="cover" data-size="<?php echo title_size($post['title']); ?>" style="view-transition-name:post-<?php echo $post_id; ?>">
+        <h1 class="cover-title"><?php echo e($post['title']); ?></h1>
 
-    <div class="entry-body">
+        <div class="cover-foot">
+            <p>
+                <strong><?php echo e($post['author_name'] ?? 'Former member'); ?></strong>, <?php echo format_date($post['created_at']); ?><br>
+                <?php if (!empty($post['category_name'])) { ?>
+                    <a href="displaypost.php?category=<?php echo (int)$post['category_id']; ?>"><?php echo e($post['category_name']); ?></a>,
+                <?php } ?>
+                <a href="#comments"><?php echo comment_count_label(count($comments)); ?></a>
+            </p>
+            <?php echo like_button($post); ?>
+        </div>
+    </header>
 
-        <h1><?php echo e($post['title']); ?></h1>
-
-        <?php if (image_url($post['image']) !== "") { ?>
-            <img class="entry-image" src="<?php echo e(image_url($post['image'])); ?>" alt="">
+    <div class="page">
+        <?php if ($photo !== "") { ?>
+            <img class="post-photo" src="<?php echo e($photo); ?>" alt="">
         <?php } ?>
 
         <div class="prose"><?php echo nl2br(e($post['content'])); ?></div>
 
         <?php if (has_role("author") && $_SESSION['user_id'] == $post['author_id']) { ?>
             <div class="actions">
-                <a href="updatepost.php?post_id=<?php echo $post_id; ?>">Edit</a>
-                <form method="POST" action="remove_post.php" data-confirm="Delete this post and its comments? This can't be undone.">
-                    <?php echo csrf_field(); ?>
-                    <input type="hidden" name="post_id" value="<?php echo $post_id; ?>">
-                    <button type="submit" class="link-danger">Delete</button>
-                </form>
+                <a class="btn" href="updatepost.php?post_id=<?php echo $post_id; ?>">Edit post</a>
+                <?php echo delete_button($post_id); ?>
             </div>
         <?php } ?>
-
     </div>
 
 </article>
 
-<section class="comments" id="comments" aria-labelledby="comments-title">
+<section class="page comments" id="comments" aria-labelledby="comments-title">
 
     <h2 id="comments-title"><?php echo $comments ? comment_count_label(count($comments)) : 'No comments yet'; ?></h2>
 

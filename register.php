@@ -79,9 +79,14 @@ $pageTitle = "Create an account";
 include "allheader.php";
 ?>
 
-<div class="form-page">
+<div class="spread cover-1">
 
-<h1>Create an account</h1>
+<div class="cover" data-size="short">
+    <h1 class="cover-title">Create an account</h1>
+    <p>Already have one? <a href="login.php">Log in</a></p>
+</div>
+
+<div class="page">
 
 <?php show_message($message, "error"); ?>
 
@@ -122,7 +127,7 @@ include "allheader.php";
 
 </form>
 
-<p>Already have an account? <a href="login.php">Log in</a></p>
+</div>
 
 </div>
 

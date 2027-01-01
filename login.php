@@ -80,9 +80,14 @@ $pageTitle = "Log in";
 include "allheader.php";
 ?>
 
-<div class="form-page">
+<div class="spread cover-0">
 
-<h1>Log in</h1>
+<div class="cover" data-size="short">
+    <h1 class="cover-title">Log in</h1>
+    <p>New to bLogify? <a href="register.php">Create an account</a></p>
+</div>
+
+<div class="page">
 
 <?php show_message($message, "error"); ?>
 
@@ -103,7 +108,7 @@ include "allheader.php";
 
 </form>
 
-<p>New to bLogify? <a href="register.php">Create an account</a></p>
+</div>
 
 </div>
 
