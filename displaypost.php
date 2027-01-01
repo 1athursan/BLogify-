@@ -49,6 +49,10 @@ include "allheader.php";
 
 <h1><?php echo e($heading); ?></h1>
 
+<?php if ($category_id === 0 && $page === 1) { ?>
+    <p class="intro">A student blog, built with PHP and MySQL as a university project. Anyone can read the posts. You only need an account to write or comment.</p>
+<?php } ?>
+
 <?php if ($categories) { ?>
     <nav class="filters" aria-label="Categories">
         <a href="displaypost.php"<?php echo $category_id === 0 ? ' aria-current="true"' : ''; ?>>All</a>

@@ -114,6 +114,9 @@ a:hover{ color:var(--ink-dark); text-decoration-thickness:2px; }
     color:var(--quiet);
     font-size:.9rem;
 }
+.site-footer p{ max-width:66ch; margin:0 auto 6px; }
+
+.intro{ max-width:66ch; margin:-8px 0 24px; }
 
 /* ---------- Sheet: posts with a margin ---------- */
 
